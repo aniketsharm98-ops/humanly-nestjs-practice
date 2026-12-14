@@ -32,7 +32,7 @@ local.properties
 *.hprof
 .cxx/
 *.keystore
-!debug.keystore
+/android/keystore.properties
 .kotlin/
 
 # node.js
@@ -73,3 +73,21 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Extra security
+.env
+.env.*
+!.env.example
+*.jks
+*.p12
+*.pem
+*.keystore
+secrets/
+
+# Android signing and crash logs
+android/keystore.properties
+android/app/debug.keystore
+**/hs_err_pid*.log
+
+# Ignore accidental nested starter project
+/FanmireMobile/

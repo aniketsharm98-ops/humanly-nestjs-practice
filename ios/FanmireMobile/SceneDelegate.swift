@@ -30,7 +30,7 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     #endif
     
     reactNativeFactory?.startReactNative(
-      withModuleName: "FanmireMobile",
+      withModuleName: "Fanmire",
       in: window,
       connectionOptions: connectionOptions
     )

@@ -59,6 +59,27 @@ react {
  */
 def enableProguardInReleaseBuilds = false
 
+def releaseSigningProperties = new Properties()
+def releaseSigningPropertiesFile = rootProject.file("keystore.properties")
+if (releaseSigningPropertiesFile.exists()) {
+    releaseSigningPropertiesFile.withInputStream { stream ->
+        releaseSigningProperties.load(stream)
+    }
+}
+
+def signingValue = { String propertyName, String environmentName ->
+    System.getenv(environmentName) ?: releaseSigningProperties.getProperty(propertyName)
+}
+def releaseStorePath = signingValue("storeFile", "FANMIRE_UPLOAD_STORE_FILE")
+def releaseStoreFile = releaseStorePath
+    ? (new File(releaseStorePath).isAbsolute() ? new File(releaseStorePath) : rootProject.file(releaseStorePath))
+    : null
+def releaseStorePassword = signingValue("storePassword", "FANMIRE_UPLOAD_STORE_PASSWORD")
+def releaseKeyAlias = signingValue("keyAlias", "FANMIRE_UPLOAD_KEY_ALIAS")
+def releaseKeyPassword = signingValue("keyPassword", "FANMIRE_UPLOAD_KEY_PASSWORD")
+def releaseSigningConfigured = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+def cxxStagingDirectory = System.getenv("FANMIRE_CXX_STAGING_DIR") ?: file("${buildDir}/cxx")
+
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
@@ -85,6 +106,11 @@ android {
         versionCode 1
         versionName "1.0"
     }
+    externalNativeBuild {
+        cmake {
+            buildStagingDirectory file(cxxStagingDirectory)
+        }
+    }
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -92,18 +118,45 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (releaseSigningConfigured) {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+    }
+}
+
+def validateReleaseSigning = tasks.register("validateReleaseSigning") {
+    doLast {
+        if (!releaseSigningConfigured) {
+            throw new GradleException(
+                "Release signing is not configured. Set FANMIRE_UPLOAD_* environment variables or add ignored android/keystore.properties."
+            )
+        }
+        if (!releaseStoreFile.isFile()) {
+            throw new GradleException("Release keystore file was not found at ${releaseStoreFile}.")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.toLowerCase(Locale.ROOT).startsWith("package") && name.toLowerCase(Locale.ROOT).contains("release")) {
+        dependsOn(validateReleaseSigning)
     }
 }
 

@@ -1,0 +1,8 @@
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/fanmire_launch_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/fanmire_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/fanmire_icon_background</item>
+        <item name="android:colorAccent">#C8102E</item>
+    </style>
+</resources>
