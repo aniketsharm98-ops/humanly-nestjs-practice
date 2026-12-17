@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+}
+
+model User {
+  id                Int           @id @default(autoincrement())
+  name              String
+  email             String        @unique
+  passwordHash      String
+  role              AdminRole     @default(ADMIN)
+  isActive          Boolean       @default(true)
+  lastLoginAt       DateTime?
+  passwordUpdatedAt DateTime?
+  avatarUrl         String?
+  pages             Page[]
+  posts             Post[]
+  activities        ActivityLog[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model Page {
+  id              Int           @id @default(autoincrement())
+  title           String
+  slug            String        @unique
+  excerpt         String?
+  content         String
+  status          ContentStatus @default(DRAFT)
+  isHome          Boolean       @default(false)
+  template        String        @default("default")
+  seoTitle        String?
+  metaDescription String?
+  canonicalUrl    String?
+  noIndex         Boolean       @default(false)
+  publishedAt     DateTime?
+  authorId        Int?
+  author          User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status])
+  @@index([slug])
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  posts       Post[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Tag {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  slug      String    @unique
+  posts     PostTag[]
+  createdAt DateTime  @default(now())
+}
+
+model Post {
+  id               Int           @id @default(autoincrement())
+  title            String
+  slug             String        @unique
+  excerpt          String?
+  content          String
+  status           ContentStatus @default(DRAFT)
+  featuredImageId  Int?
+  featuredImage    Media?        @relation(fields: [featuredImageId], references: [id], onDelete: SetNull)
+  featuredImageUrl String?
+  categoryId       Int?
+  category         Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags             PostTag[]
+  seoTitle         String?
+  metaDescription  String?
+  canonicalUrl     String?
+  noIndex          Boolean       @default(false)
+  publishedAt      DateTime?
+  authorId         Int?
+  author           User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([status])
+  @@index([slug])
+  @@index([publishedAt])
+}
+
+model PostTag {
+  postId Int
+  tagId  Int
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+}
+
+model Media {
+  id           Int      @id @default(autoincrement())
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  altText      String?
+  posts        Post[]
+  createdAt    DateTime @default(now())
+}
+
+model NavigationMenu {
+  id        Int              @id @default(autoincrement())
+  name      String
+  slug      String           @unique
+  location  String           @default("header")
+  items     NavigationItem[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model NavigationItem {
+  id        Int            @id @default(autoincrement())
+  menuId    Int
+  menu      NavigationMenu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  label     String
+  url       String
+  target    String         @default("_self")
+  order     Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([menuId, order])
+}
+
+model SiteSettings {
+  id                     Int      @id @default(1)
+  siteName               String   @default("SiteSync")
+  tagline                String   @default("Update Once. Live Everywhere.")
+  siteDescription        String   @default("Modern full-stack CMS platform for publishing pages, stories, and media everywhere.")
+  logoUrl                String?
+  faviconUrl             String?
+  contactEmail           String?
+  contactPhone           String?
+  contactAddress         String?
+  heroTitle              String?
+  heroSubtitle           String?
+  heroCtaLabel           String?
+  heroCtaUrl             String?
+  footerText             String?
+  defaultSeoTitle        String?
+  defaultMetaDescription String?
+  seoKeywords            String?
+  ogImageUrl             String?
+  robotsIndex            Boolean  @default(true)
+  sitemapEnabled         Boolean  @default(true)
+  postsPerPage           Int      @default(9)
+  maintenanceMode        Boolean  @default(false)
+  updatedAt              DateTime @updatedAt
+}
+
+model ActivityLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action      String
+  entityType  String
+  entityId    Int?
+  description String
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
